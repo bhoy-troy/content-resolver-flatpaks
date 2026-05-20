@@ -1,2 +1,29 @@
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Generated/cached data
 /cache/
 /output/
+/logs/
+
+
+
+
+# Logs
+*.log
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.Python
+*.so
+.pytest_cache/
+
+# OS
+.DS_Store
+Thumbs.db

@@ -1,0 +1,87 @@
+services:
+  # Flatpak dependency analyzer using content-resolver
+  # Automatically runs analysis on flatpaks/configs and outputs to flatpaks/output
+  content-resolver-flatpaks:
+    build:
+      context: ../content-resolver
+      dockerfile: Dockerfile
+    image: content-resolver-flatpaks:latest
+    container_name: content-resolver-flatpaks
+    working_dir: /workspace
+
+    volumes:
+      # Mount parent content-resolver directory for content_resolver.py script
+      - ../content-resolver:/workspace/content-resolver:z
+      # Mount this repository for configs and output
+      - .:/workspace/flatpaks:z
+      - dnf-cache:/dnf_cachedir
+
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=2g
+
+    cap_add:
+      - CAP_SYS_CHROOT
+
+    environment:
+      - TZ=UTC
+      - PYTHONUNBUFFERED=1
+      - TERM=xterm-256color
+
+    command: >
+      bash -c "
+        cd /workspace &&
+        mkdir -p flatpaks/output/history flatpaks/logs &&
+        BUILD_TIME=$$(date +%Y-%m-%d-%H%M) &&
+        echo 'Building Flatpak dependency analysis...' &&
+        echo \"Started: $$BUILD_TIME\" &&
+        ./content-resolver/content_resolver.py --dnf-cache-dir /dnf_cachedir flatpaks/configs flatpaks/output 2>&1 | tee flatpaks/logs/$$BUILD_TIME.log &&
+        cp cache_root_log_deps.json flatpaks/output/cache_root_log_deps.json 2>/dev/null || true &&
+        echo 'Analysis complete. Results in flatpaks/output/'
+      "
+
+    security_opt:
+      - label=disable
+    network_mode: bridge
+
+  # Interactive shell for manual runs and debugging
+  content-resolver-flatpaks-shell:
+    build:
+      context: ../content-resolver
+      dockerfile: Dockerfile
+    image: content-resolver-flatpaks:latest
+    container_name: content-resolver-flatpaks-shell
+
+    working_dir: /workspace
+
+    volumes:
+      - ../content-resolver:/workspace/content-resolver:z
+      - .:/workspace/flatpaks:z
+      - dnf-cache:/dnf_cachedir
+
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=2g
+
+    cap_add:
+      - CAP_SYS_CHROOT
+
+    environment:
+      - TZ=UTC
+      - PYTHONUNBUFFERED=1
+      - TERM=xterm-256color
+
+    stdin_open: true
+    tty: true
+
+    command: bash
+
+    security_opt:
+      - label=disable
+    network_mode: bridge
+
+volumes:
+  dnf-cache:
+    driver: local
+
+networks:
+  default:
+    name: content-resolver-flatpaks-network
